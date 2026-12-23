@@ -80,6 +80,9 @@ double width(const char* text, int px) {
 thunder::DisplayState state;
 F frame, before;
 Input input;
+void drawFrame(bool started = false) {
+    thunder::display(state, opxy::KitScreenInput{input, started, {}, {}, {}}, frame);
+}
 void set(unsigned m, const int* c, unsigned row) {
     std::memset(&input, 0, sizeof input);
     input.track = 1;
@@ -109,11 +112,11 @@ unsigned peak = 0;   // the most nodes any one frame changes
 void hit(unsigned frames, unsigned& moving, double& churn, const char* when, bool check) {
     thunder::display_reset(state);
     std::memset(&frame, 0, sizeof frame);
-    thunder::display(state, input, frame);
+    drawFrame();
     before = frame;
     // at rest nothing changes
     for (int k = 0; k < 3; ++k) {
-        thunder::display(state, input, frame);
+        drawFrame();
         if (changed()) { std::printf("%s: the screen moves at rest\n", when); ++failures; break; }
     }
     input.note_serial += 1;
@@ -122,7 +125,7 @@ void hit(unsigned frames, unsigned& moving, double& churn, const char* when, boo
     moving = 0;
     for (unsigned t = 0; t < frames; ++t) {
         if (t == 4) { input.held_notes = 0; input.note_off_serial += 1; }
-        thunder::display(state, input, frame);
+        drawFrame(t == 0);
         if (!valid(frame)) { std::printf("%s frame %u: invalid\n", when, t); ++failures; }
         if (check) check_paths(frame, when);
         const unsigned n = changed();
@@ -147,7 +150,7 @@ int main() {
                     set(m, c, s / 4);
                     input.pad[0] = static_cast<opxy::i8>(tune);
                     thunder::display_reset(state);
-                    thunder::display(state, input, frame);
+                    drawFrame();
                     for (int i = 0; i < 4; ++i) {
                         values.insert(frame.header[i]);
                         titles.insert(frame.texts[i].chars);
@@ -167,7 +170,7 @@ int main() {
                 input.pad[2] = static_cast<opxy::i8>(k * 101 / 63);          // TRK, then percent + 1 (SDK 1.15)
                 input.pad[3] = static_cast<opxy::i8>((63 - k) * 101 / 63);
                 thunder::display_reset(state);
-                thunder::display(state, input, frame);
+                drawFrame();
                 for (int i = 0; i < 4; ++i) {
                     values.insert(frame.header[i]);
                     titles.insert(frame.texts[i].chars);
@@ -184,6 +187,18 @@ int main() {
     }
     std::printf("%u captions and %u titles measured\n", static_cast<unsigned>(values.size()), static_cast<unsigned>(titles.size()));
 
+    // On BOOM the last two columns of the first row show stock amounts.
+    {
+        int c[8] = {52, 76, 0, 127, 110, 70, 58, 0};
+        set(0, c, 0);
+        thunder::display_reset(state);
+        drawFrame();
+        if (std::strcmp(frame.header[2], "00") || std::strcmp(frame.header[3], "99")) {
+            std::printf("FAIL stock amount endpoints %s %s\n", frame.header[2], frame.header[3]);
+            ++failures;
+        }
+    }
+
     // the Shift rows, as MD KIT shows them
     {
         int c[8];
@@ -194,7 +209,7 @@ int main() {
         input.level = -6;
         input.choices[1] = 1;
         thunder::display_reset(state);
-        thunder::display(state, input, frame);
+        drawFrame();
         const char* want[4] = {"boom", "1", "-40", "-6dB"};
         const char* title[4] = {"machine", "choke", "pan", "level"};
         for (int i = 0; i < 4; ++i) {
@@ -216,7 +231,7 @@ int main() {
         input.pad[2] = 0;
         input.pad[3] = 101;   // 100: percent + 1
         thunder::display_reset(state);
-        thunder::display(state, input, frame);
+        drawFrame();
         const char* want2[4] = {"+7", "OFF", "TRK", "100"};
         const char* title2[4] = {"tune", "drive", "fx i", "fx ii"};
         for (int i = 0; i < 4; ++i) {
@@ -240,7 +255,7 @@ int main() {
                 if (s >= 0) c[s] = k * 127 / 4;
                 set(m, c, s >= 4 ? 1 : 0);
                 char when[96];
-                std::snprintf(when, sizeof when, "%s %s %d", thunder::view::labels[m][0] ? thunder::view::names[m] : "?", s >= 0 ? thunder::view::labels[m][s] : "defaults", c[s >= 0 ? s : 0]);
+                std::snprintf(when, sizeof when, "%s %s %d", thunder::model_name(m), s >= 0 ? thunder::parameter_name(m, s) : "defaults", c[s >= 0 ? s : 0]);
                 unsigned moving;
                 double churn;
                 hit(120, moving, churn, when, true);
@@ -288,11 +303,11 @@ int main() {
         for (int i = 0; i < 8; ++i) c[i] = defaults[0][i];
         set(0, c, 0);
         thunder::display_reset(state);
-        thunder::display(state, input, frame);
+        drawFrame();
         before = frame;
         input.held_notes = 2;
         input.note_off_serial += 1;
-        thunder::display(state, input, frame);
+        drawFrame();
         if (changed()) { std::printf("FAIL another key's notes move the screen\n"); ++failures; }
     }
     if (failures) { std::printf("%d failures\n", failures); return 1; }

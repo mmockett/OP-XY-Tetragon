@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "thunder",
   "name": "THUNDER",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_2",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_3",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_4",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_5",
@@ -56,8 +64,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 0
+      "control": 0,
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_6",
@@ -68,8 +78,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 1
+      "control": 1,
+      "slot": 5,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_7",
@@ -80,8 +92,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 2
+      "control": 2,
+      "slot": 6,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "ctrl_8",
@@ -92,8 +106,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 3
+      "control": 3,
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {},
@@ -126,5 +142,341 @@
       "texts": 16,
       "palette": 16
     }
-  }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "ctrl_1",
+        false,
+        []
+      ],
+      [
+        "ctrl_2",
+        false,
+        []
+      ],
+      [
+        "ctrl_3",
+        false,
+        []
+      ],
+      [
+        "ctrl_4",
+        false,
+        []
+      ],
+      [
+        "ctrl_5",
+        false,
+        []
+      ],
+      [
+        "ctrl_6",
+        false,
+        []
+      ],
+      [
+        "ctrl_7",
+        false,
+        []
+      ],
+      [
+        "ctrl_8",
+        false,
+        []
+      ]
+    ],
+    "shift": []
+  },
+  "models": [
+    {
+      "name": "BOOM",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEATER",
+        "SPOT",
+        "TENSION",
+        "CAMBER",
+        "GLIDE",
+        "CHAIN"
+      ],
+      "defaults": [
+        52,
+        76,
+        18,
+        10,
+        110,
+        70,
+        58,
+        0
+      ]
+    },
+    {
+      "name": "SLAP",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEATER",
+        "SPOT",
+        "TENSION",
+        "CHAIN",
+        "LINKS",
+        "METAL"
+      ],
+      "defaults": [
+        64,
+        84,
+        74,
+        40,
+        96,
+        80,
+        44,
+        40
+      ]
+    },
+    {
+      "name": "POP",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "POPS",
+        "SPREAD",
+        "SNAP",
+        "METAL",
+        "CHAIN",
+        "SCATTER"
+      ],
+      "defaults": [
+        64,
+        80,
+        64,
+        60,
+        64,
+        12,
+        0,
+        15
+      ]
+    },
+    {
+      "name": "FLICK",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "NAIL",
+        "SPOT",
+        "TENSION",
+        "CHAIN",
+        "SWING",
+        "SCRAPE"
+      ],
+      "defaults": [
+        64,
+        84,
+        80,
+        20,
+        40,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "TOM",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEATER",
+        "SPOT",
+        "TENSION",
+        "CAMBER",
+        "ROLL",
+        "CHAIN"
+      ],
+      "defaults": [
+        69,
+        84,
+        60,
+        60,
+        100,
+        44,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "CRASH",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEATER",
+        "SPOT",
+        "TENSION",
+        "SWELL",
+        "SWING",
+        "CHAIN"
+      ],
+      "defaults": [
+        50,
+        16,
+        96,
+        90,
+        10,
+        50,
+        30,
+        0
+      ]
+    },
+    {
+      "name": "CLANK",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEATER",
+        "SPOT",
+        "SHAPE",
+        "SHEET",
+        "CHAIN",
+        "BUZZ"
+      ],
+      "defaults": [
+        56,
+        92,
+        90,
+        40,
+        96,
+        30,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "GRIT",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BEAD",
+        "GRAINS",
+        "SWELL",
+        "METAL",
+        "CHAIN",
+        "POUR"
+      ],
+      "defaults": [
+        74,
+        70,
+        70,
+        84,
+        40,
+        20,
+        0,
+        40
+      ]
+    },
+    {
+      "name": "HOP",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "BALL",
+        "SPOT",
+        "DROP",
+        "LOSS",
+        "TENSION",
+        "CHAIN"
+      ],
+      "defaults": [
+        60,
+        70,
+        96,
+        50,
+        50,
+        50,
+        20,
+        0
+      ]
+    },
+    {
+      "name": "ZAP",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "SWEEP",
+        "ECHOS",
+        "DEPTH",
+        "METAL",
+        "CHAIN",
+        "CURVE"
+      ],
+      "defaults": [
+        64,
+        66,
+        44,
+        40,
+        60,
+        30,
+        0,
+        40
+      ]
+    },
+    {
+      "name": "BOW",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "PRESS",
+        "SPOT",
+        "SPEED",
+        "TENSION",
+        "CHAIN",
+        "BEND"
+      ],
+      "defaults": [
+        56,
+        50,
+        40,
+        30,
+        50,
+        20,
+        0,
+        30
+      ]
+    },
+    {
+      "name": "SHAKE",
+      "count": 8,
+      "labels": [
+        "SIZE",
+        "DAMP",
+        "RUMBLE",
+        "RATE",
+        "TENSION",
+        "CHAIN",
+        "CRACK",
+        "SWELL"
+      ],
+      "defaults": [
+        50,
+        50,
+        56,
+        60,
+        30,
+        20,
+        60,
+        64
+      ]
+    }
+  ],
+  "drumDefaults": "custom"
 }

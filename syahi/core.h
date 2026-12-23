@@ -2,7 +2,7 @@
 // Syahi: one struck head, loaded and shaped into any drum. A synthesis drum
 // kit: each key holds one of eight models and its eight controls, and on Shift
 // its own mixer channel with two pad controls, HUMAN and GRIT.
-#include <opxy/audio.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
 #include "voice.hpp"
 #include "kit.h"
 

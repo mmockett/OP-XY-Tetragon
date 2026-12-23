@@ -5,8 +5,8 @@
 // turned into coefficients with a table of powers of two. Literal constants
 // are written through constexpr helpers, which the compiler folds; no
 // floating point reaches the device.
-#include <opxy/q31.hpp>
-#include <opxy/audio.hpp>
+#include <opxy/math/Q31.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
 #include "tables.h"
 #include "units.h"
 

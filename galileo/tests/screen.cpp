@@ -51,7 +51,7 @@ unsigned changed() {
 unsigned step(double fps = 60) {
     before = frame;
     input.elapsed = static_cast<opxy::i32>(1024 / fps + 0.5);
-    galileo::display(state, input, frame);
+    galileo::display(state, opxy::KitScreenInput{input, false, {}, {}, {}}, frame);
     return changed();
 }
 void note() { ++input.note_serial; input.held_notes = 1; }

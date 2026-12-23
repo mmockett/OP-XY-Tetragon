@@ -41,15 +41,15 @@ int main() {
         in.held_notes = 0;
         in.elapsed = 16;
         display_reset(state);
-        display(state, in, frame);
+        display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
         if (hit > 0) {
             in.note_serial += 1;
             in.held_notes = 1;
             for (int t = 0; t < hit; t += 16) {
                 if (t >= 100) in.held_notes = 0;
-                display(state, in, frame);
+                display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             }
-        } else display(state, in, frame);
+        } else display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
         std::printf("{\"nodes\":[");
         for (unsigned i = 0; i < curio::Frame::node_count; ++i) {
             const opxy::draw::Node& n = frame.nodes[i];

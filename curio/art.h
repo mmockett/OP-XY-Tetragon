@@ -1,6 +1,6 @@
 #pragma once
 // Written by tools/make_panel.py: edit the drawing there, then run it.
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 
 namespace curio {
 namespace art {

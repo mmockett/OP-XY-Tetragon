@@ -1,8 +1,8 @@
 #pragma once
 // CURIO's screen: the selected key's specimen alone, centred below the
 // two-page header (art.h, from tools/make_panel.py).
-#include <opxy/draw.hpp>
-#include <opxy/page_header.hpp>
+#include <opxy/ui/Drawing.hpp>
+#include <opxy/ui/PageHeader.hpp>
 #include "kit.h"
 #include "art.h"
 #include "dsp.h"

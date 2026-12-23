@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "curio",
   "name": "CURIO",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_2",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_3",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_4",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_5",
@@ -56,8 +64,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 0
+      "control": 0,
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_6",
@@ -68,8 +78,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 1
+      "control": 1,
+      "slot": 5,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_7",
@@ -80,8 +92,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 2
+      "control": 2,
+      "slot": 6,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "control_8",
@@ -92,8 +106,10 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent",
-      "control": 3
+      "control": 3,
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {},
@@ -144,5 +160,50 @@
         "count": 4
       }
     ]
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "control_1",
+        false,
+        []
+      ],
+      [
+        "control_2",
+        false,
+        []
+      ],
+      [
+        "control_3",
+        false,
+        []
+      ],
+      [
+        "control_4",
+        false,
+        []
+      ],
+      [
+        "control_5",
+        false,
+        []
+      ],
+      [
+        "control_6",
+        false,
+        []
+      ],
+      [
+        "control_7",
+        false,
+        []
+      ],
+      [
+        "control_8",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

@@ -1,6 +1,6 @@
 // Renders THUNDER's real engine on the host, for measuring and for the demos.
 // Not part of the machine.
-//   c++ -std=c++11 -O2 -I<sdk>/sdk/include -I. tools/render.cpp -o render
+//   c++ -std=c++17 -DOPXY_SDK_V2 -I.opxy/generated -O2 -I<sdk>/sdk/include -I. tools/render.cpp -o render
 //   ./render < jobs
 // Each job line: out.raw model c0 c1 c2 c3 c4 c5 c6 c7 tune drive seconds [seed]
 // writes the hit as 32-bit little-endian integers (Q31), until it ends or for

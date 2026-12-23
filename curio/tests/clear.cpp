@@ -95,14 +95,14 @@ opxy::draw::Input input_for(opxy::u32 model, const opxy::u8* raw) {
 void run(opxy::u32 m, const opxy::u8* raw, bool hit, const char* label) {
     opxy::draw::Input in = input_for(m, raw);
     display_reset(state);
-    display(state, in, frame);
+    display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
     check(m, label);
     if (!hit) return;
     in.note_serial = 1;
     char what[96];
     for (int f = 0; f < 600; ++f) {
         in.held_notes = f < 6 ? 1 : 0;
-        display(state, in, frame);
+        display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
         if (state.age < 0) break;
         std::snprintf(what, sizeof(what), "%s, %d ms into a hit", label, f * 16);
         check(m, what);

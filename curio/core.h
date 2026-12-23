@@ -3,7 +3,7 @@
 // of sixteen specimens (kit.h), the drawer's physics (thump.h, crack.h,
 // tick.h, ring.h) and its eight controls; Shift adds the key's own mixer
 // channel and two pad controls of its own, TUNE and VARY.
-#include <opxy/audio.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
 #include "kit.h"
 #include "ring.h"
 

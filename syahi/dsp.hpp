@@ -4,7 +4,7 @@
 // links no 64-bit helpers. Pitches and times are Q16 log2 values (65536 an
 // octave), signals Q31. Constants written as real numbers (hz, q16, ...) are
 // constexpr and folded by the compiler, never evaluated on the device.
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 #include "tables.h"
 
 namespace syahi {

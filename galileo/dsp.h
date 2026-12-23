@@ -6,7 +6,7 @@
 // a variable anywhere here but udiv's (a call, used only when a note starts or
 // a body is tuned, or the tempo changes). Inside a voice a signal's unit amplitude is 2^28, a sixteenth
 // of full scale, so sums of parts never overflow.
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 #include "tables.h"
 
 namespace galileo {

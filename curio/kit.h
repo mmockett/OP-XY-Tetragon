@@ -2,7 +2,7 @@
 // CURIO's cabinet: sixteen specimens in four drawers, their eight controls,
 // how each control is captioned, and the default kit on the 24 keys. The
 // engine and the screen both read these tables.
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 
 namespace curio {
 namespace kit {

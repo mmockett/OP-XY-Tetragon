@@ -3,7 +3,7 @@
 // Mockett's own code). The device draws an outline with no area as streaks,
 // merges points within an eighth of a pixel and draws a closing edge under a
 // quarter pixel as a sliver, so every reshaping outline goes through outline().
-#include <opxy/draw.hpp>
+#include <opxy/ui/Drawing.hpp>
 #include "dsp.hpp"
 
 namespace syahi {

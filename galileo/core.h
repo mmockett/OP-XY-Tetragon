@@ -2,8 +2,8 @@
 // GALILEO: a synthesis drum kit with motion inside the hit. Each of the 24
 // keys is one of Galileo's inclined planes: a note releases a ball (or a
 // handful) that rings the frets, lands on the key's body and bounces to rest.
-#include <opxy/audio.hpp>
-#include <opxy/transport.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
+#include <opxy/time/Transport.hpp>
 #include "dsp.h"
 #include "kit.h"
 #include "motion.h"

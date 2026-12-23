@@ -1,8 +1,8 @@
 #pragma once
 // Syahi's screen: an engraved plate of the selected key's struck object, in
 // section on the left and its head seen from above on the right.
-#include <opxy/draw.hpp>
-#include <opxy/page_header.hpp>
+#include <opxy/ui/Drawing.hpp>
+#include <opxy/ui/PageHeader.hpp>
 #include "art.h"
 
 namespace syahi {

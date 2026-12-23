@@ -29,7 +29,7 @@ void show(opxy::u32 model, opxy::u32 line, bool shift, opxy::i32 pan = 0, opxy::
     in.pad[2] = static_cast<opxy::i8>(fx1);
     in.pad[3] = static_cast<opxy::i8>(fx2);
     curio::display_reset(state);
-    curio::display(state, in, frame);
+    curio::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
 }
 void expect(const char* what, const char* shown, const char* wanted) {
     if (std::strcmp(shown, wanted)) { std::printf("FAIL %s reads \"%s\", not \"%s\"\n", what, shown, wanted); ++failures; }

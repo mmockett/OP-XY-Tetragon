@@ -31,15 +31,15 @@ int main() {
         in.note_serial = static_cast<opxy::u32>(v[19]);
         in.elapsed = 17;
         in.held_notes = 0;
-        syahi::display(state, in, frame);   // the baseline
+        syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);   // the baseline
         if (v[18] >= 0) {
             in.note_serial += 1;
             in.held_notes = 1;
             long t = 0;
-            syahi::display(state, in, frame);
+            syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             while (t + 17 <= v[18]) {
                 t += 17;
-                syahi::display(state, in, frame);
+                syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             }
         }
         std::printf("{\"valid\":%d,\"paths\":[", opxy::draw::valid(frame) ? 1 : 0);

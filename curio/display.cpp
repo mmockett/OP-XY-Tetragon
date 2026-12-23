@@ -265,7 +265,7 @@ inline void soften(Path& p) {
 inline void show_path(Frame& frame, u32 m, u32 p, i32 x, i32 y, u32 shade, i32 scale = u) {
     soften(frame.paths[p]);
     frame.paths[p].key = key_of(frame.paths[p]);
-    place(frame, p, x + art::ox[m] * u, y + art::oy[m] * u, scale, shade, stroke);
+    place(frame, p, x + art::ox[m] * u, y + art::oy[m] * u, scale, shade, opxy::draw::Paint::stroke);
 }
 // The ball's drop from the clamp to the skin, px, and how long it falls, ms.
 inline i32 ball_fall(const i32* c) {
@@ -780,27 +780,27 @@ inline void draw_paths(Frame& frame, u32 m, const i32* c, i32 age, i32 life) {
         if (!used[p]) park(frame, p);
 }
 
-inline void display(DisplayState& state, const Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::KitScreenInput& input, Frame& frame) {
     using dsp::sc;
-    const u32 m = input.model < kit::models ? input.model : 0;
+    const u32 m = input.model() < kit::models ? input.model() : 0;
     const bool first = !state.initialized;
     state.notes.update(input);
-    const i32 dt = clamp(input.elapsed * 1000 >> 10, 0, 100);
-    const bool held = input.held_notes != notes_unavailable && input.held_notes > 0;
-    if (first || input.track != state.track) {
-        state.serial = input.note_serial;
-        state.track = input.track;
+    const i32 dt = clamp(input.elapsed() * 1000 >> 10, 0, 100);
+    const bool held = input.heldNotes().valueOr(opxy::draw::notes_unavailable) != notes_unavailable && input.heldNotes().valueOr(opxy::draw::notes_unavailable) > 0;
+    if (first || input.track().firmwareIndex() != state.track) {
+        state.serial = input.noteSerial();
+        state.track = input.track().firmwareIndex();
         state.age = idle;
-    } else if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        state.age = input.reduced_motion ? idle : 0;
+    } else if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        state.age = input.reducedMotion() ? idle : 0;
         state.held = 0;
     } else if (state.age >= 0) {
         state.age += dt;
         if (held) state.held += dt;
     }
     i32 c[8];
-    for (u32 i = 0; i < 8; ++i) c[i] = (input.slots[i] < 0 ? 0 : input.slots[i]) >> 19;
+    for (u32 i = 0; i < 8; ++i) c[i] = (input.slots()[i] < 0 ? 0 : input.slots()[i]) >> 19;
     state.life = life_ms(m, c);
     // Done: the motion has eased back (200 ms after the sound).
     if (state.age > state.life + 200) state.age = idle;
@@ -907,7 +907,7 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
         if (hidden) { hide(frame, p.node); continue; }
         if (s < 16) s = 16;
         if (s > 2 * u) s = 2 * u;
-        place(frame, p.node, x, y, s, 0, keep);
+        place(frame, p.node, x, y, s, 0, opxy::draw::Paint::keep);
         if (turn) opxy::draw::turn(frame, p.node, rotated(turn));
     }
     (void)r;
@@ -921,22 +921,22 @@ inline void display(DisplayState& state, const Input& input, Frame& frame) {
     char values[8][header_capacity];
     for (u32 i = 0; i < 8; ++i) {
         titles[i] = kit::model[m].labels[i];
-        caption(m, i, input.slots[i], values[i], header_capacity);
+        caption(m, i, input.slots()[i], values[i], header_capacity);
     }
-    if (input.shift) {
+    if (input.isShiftHeld()) {
         char pan[8], level[8], tune[8], vary[8], sends[2][4];
-        signed_text(pan, sizeof(pan), input.pan, "");
-        signed_text(level, sizeof(level), input.level, "dB");
-        kit::tune_text(clamp(input.pad[0], -16, 15), tune);
-        kit::vary_text(clamp(input.pad[1], 0, 15), vary);
+        signed_text(pan, sizeof(pan), input.pan(), "");
+        signed_text(level, sizeof(level), input.level(), "dB");
+        kit::tune_text(clamp(input.pad(0), -16, 15), tune);
+        kit::vary_text(clamp(input.pad(1), 0, 15), vary);
         for (u32 s = 0; s < 2; ++s) {
             // SDK 1.15: 0 follows the track's send (TRK), else the key's percent + 1.
-            const i32 percent = input.pad[2 + s] - 1;
+            const i32 percent = input.pad(2 + s) - 1;
             if (percent >= 0) signed_text(sends[s], sizeof(sends[s]), percent > 100 ? 100 : percent, "");
             else copy(sends[s], sizeof(sends[s]), "TRK");
         }
         static const char* const shift_titles[2][4] = {{"MACHINE", "CHOKE", "PAN", "LEVEL"}, {"TUNE", "VARY", "FX I", "FX II"}};
-        const char* const shift_values[2][4] = {{kit::model[m].name, chokes[input.choices[2] & 3u], pan, level}, {tune, vary, sends[0], sends[1]}};
+        const char* const shift_values[2][4] = {{kit::model[m].name, chokes[input.choice(2) & 3u], pan, level}, {tune, vary, sends[0], sends[1]}};
         // Both rows at once, stacked as the pages: the edited one bright on the
         // bar, the other grey, so Shift swaps all eight names and values.
         for (u32 row = 0; row < 2; ++row)

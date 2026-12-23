@@ -59,7 +59,7 @@ unsigned changed(const galileo::Frame& a, const galileo::Frame& b) {
 }
 void step(double fps) {
     input.elapsed = static_cast<opxy::i32>(1024.0 / fps + 0.5);
-    galileo::display(state, input, frame);
+    galileo::display(state, opxy::KitScreenInput{input, false, {}, {}, {}}, frame);
 }
 }
 

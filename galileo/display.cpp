@@ -15,8 +15,6 @@ namespace galileo {
 namespace view {
 using opxy::draw::unit;
 using opxy::draw::Turn;
-using opxy::draw::keep;
-using opxy::draw::fill_and_stroke;
 struct P { i32 x, y; };
 
 // A clockwise turn by tenths of a degree, Q10.
@@ -35,17 +33,17 @@ inline i32 share(u32 raw) { return static_cast<i32>((raw > 127 ? 127 : raw) * 82
 inline i32 lerp(i32 a, i32 b, u32 raw) { return a + (((b - a) * share(raw)) >> 10); }
 
 template <class F> inline void put(F& f, u32 n, P where, i32 scale = unit, Turn t = Turn{unit, 0}) {
-    opxy::draw::place(f, n, where.x, where.y, scale, 0, keep);
+    opxy::draw::place(f, n, where.x, where.y, scale, 0, opxy::draw::Paint::keep);
     if (t.cos != unit || t.sin) opxy::draw::turn(f, n, t);
 }
 template <class F> inline void put_shaded(F& f, u32 n, P where, u32 shade, i32 scale = unit, Turn t = Turn{unit, 0}) {
-    opxy::draw::place(f, n, where.x, where.y, scale, shade, fill_and_stroke);
+    opxy::draw::place(f, n, where.x, where.y, scale, shade, opxy::draw::Paint::fill_and_stroke);
     if (t.cos != unit || t.sin) opxy::draw::turn(f, n, t);
 }
 template <class F> inline void conceal(F& f, u32 n) { opxy::draw::hide(f, n); }
 // The felt (kept on the screen however wide it grows: see magnify()).
 template <class F> inline void put_felt(F& f, P where, i32 scale, Turn t = Turn{unit, 0}) {
-    opxy::draw::place(f, art::felt, where.x, where.y, scale, 0, keep);
+    opxy::draw::place(f, art::felt, where.x, where.y, scale, 0, opxy::draw::Paint::keep);
     if (t.cos != unit || t.sin) opxy::draw::turn(f, art::felt, t);
 }
 
@@ -85,7 +83,7 @@ template <class F> void magnify(F& f, Fit m) {
             u32 band = 0;
             while (band < art::line_bands - 1 && node.scale >= art::line_bounds[band]) ++band;
             node.shade = art::line_palette + (tone - 1) * art::line_bands + band;
-            node.paint = opxy::draw::stroke;
+            node.paint = opxy::draw::Paint::stroke;
         }
     }
     // the felt (36 px long at its unit scale) kept on the screen
@@ -659,20 +657,20 @@ inline void display_reset(DisplayState& state) {
     state.learner.reset();
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& f) {
+inline void display(DisplayState& state, const opxy::KitScreenInput& input, Frame& f) {
     using namespace view;
     using namespace art;
-    const u32 model = input.model < kit::models ? input.model : 0;
+    const u32 model = input.model() < kit::models ? input.model() : 0;
     u32 c[8];
-    for (u32 i = 0; i < 8; ++i) c[i] = input.slots[i] < 0 ? 0 : static_cast<u32>(input.slots[i]) >> 24;
-    const i32 space = input.pad[0], feel = input.pad[1];
+    for (u32 i = 0; i < 8; ++i) c[i] = input.slots()[i] < 0 ? 0 : static_cast<u32>(input.slots()[i]) >> 24;
+    const i32 space = input.pad(0), feel = input.pad(1);
 
     // A track change or the first frame is never a note.
-    const bool baseline = !state.initialized || state.track != input.track;
-    const bool fresh = !baseline && input.note_serial != state.serial;
-    const i32 dt = dsp::clamp(input.elapsed, 0, 1024);
-    state.serial = input.note_serial;
-    state.track = input.track;
+    const bool baseline = !state.initialized || state.track != input.track().firmwareIndex();
+    const bool fresh = !baseline && input.noteSerial() != state.serial;
+    const i32 dt = dsp::clamp(input.elapsed(), 0, 1024);
+    state.serial = input.noteSerial();
+    state.track = input.track().firmwareIndex();
     state.initialized = 1;
     state.notes.update(input);
     state.clock += static_cast<u32>(dt) * 44100u >> 10;
@@ -710,7 +708,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     const u32 rest = motion::rest(run);
     // A travel too quick to see is shown over min_travel, and all after it as much later.
     Travel travel;
-    travel.shown = !input.reduced_motion && run.at[run.n] < min_travel ? min_travel : 0;
+    travel.shown = !input.reducedMotion() && run.at[run.n] < min_travel ? min_travel : 0;
     travel.late = travel.shown ? travel.shown - run.at[run.n] : 0;
     const bool running = state.age < (1 << 19) && t < rest + travel.late + 13230;     // 0.3 s after the last ball rests
 
@@ -1003,22 +1001,22 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         titles[i] = kit::model[model].labels[i];
         caption::value(values[i], opxy::draw::header_capacity, model, i, c[i], feel);
     }
-    if (input.shift) {
+    if (input.isShiftHeld()) {
         char pan[8], level[8], sends[2][4], space_text[8], feel_text[8];
-        const i32 pv = input.pan, lv = input.level;
+        const i32 pv = input.pan(), lv = input.level();
         if (pv < 0) caption::number(pan, sizeof(pan), "-", static_cast<u32>(-pv), "");
         else caption::number(pan, sizeof(pan), "", static_cast<u32>(pv), "");
         if (lv < 0) caption::number(level, sizeof(level), "-", static_cast<u32>(-lv), "dB");
         else caption::number(level, sizeof(level), "", static_cast<u32>(lv), "dB");
         for (u32 s = 0; s < 2; ++s) {
             // SDK 1.15: 0 follows the track's send (TRK), else the key's percent + 1.
-            const i32 percent = input.pad[2 + s] - 1;
+            const i32 percent = input.pad(2 + s) - 1;
             if (percent >= 0) caption::number(sends[s], sizeof(sends[s]), "", static_cast<u32>(percent > 100 ? 100 : percent), "");
             else caption::put(sends[s], sizeof(sends[s]), "TRK");
         }
         caption::space(space_text, sizeof(space_text), space);
         caption::feel(feel_text, sizeof(feel_text), feel);
-        const char* const shift_values[2][4] = {{kit::model[model].name, chokes[input.choices[2] & 3u], pan, level},
+        const char* const shift_values[2][4] = {{kit::model[model].name, chokes[input.choice(2) & 3u], pan, level},
                                                 {space_text, feel_text, sends[0], sends[1]}};
         // Both rows at once, stacked as the pages: the edited one bright on
         // the bar, the other grey, so Shift swaps all eight names and values.

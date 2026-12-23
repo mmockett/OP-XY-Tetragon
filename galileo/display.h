@@ -1,6 +1,6 @@
 #pragma once
-#include <opxy/draw.hpp>
-#include <opxy/page_header.hpp>
+#include <opxy/ui/Drawing.hpp>
+#include <opxy/ui/PageHeader.hpp>
 #include "dsp.h"
 #include "kit.h"
 #include "motion.h"

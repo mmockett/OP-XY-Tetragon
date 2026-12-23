@@ -23,7 +23,7 @@ inline i32 mix(i32 a, i32 b, i32 t15) { return a + (((b - a) * (t15 >> 3)) >> 12
 inline i32 q15of(u32 raw) { return static_cast<i32>(raw > 127 ? 32767 : raw * 258u); }   // 0..127 -> Q15
 template <class F> inline void put(F& frame, u32 node, i32 x, i32 y, i32 scale, u32 shade) {
     const bool filled = node >= art::fixed_first && node < art::fixed_first + art::fixed_count && art::fixed[node - art::fixed_first].fill;
-    place(frame, node, x, y, scale, shade, filled ? fill_and_stroke : stroke);
+    place(frame, node, x, y, scale, shade, filled ? opxy::draw::Paint::fill_and_stroke : opxy::draw::Paint::stroke);
 }
 // TUNE's scale on a length in Q10 px.
 struct Look;
@@ -163,7 +163,7 @@ inline void draw_head(F& frame, const Look& k, const Head& h, u32 key) {
     for (u32 i = art::head_points; i-- > 0;) p[n++] = Point{h.x[i], h.top[i] + h.thick[i]};
     fit(p, n);
     if (frame.paths[0].key != key) view::outline(frame.paths[0], p, n, key);
-    place(frame, 0, art::cx * U, k.y0, art::section_gain, k.lit >= 2 ? art::struck : art::subject, stroke);
+    place(frame, 0, art::cx * U, k.y0, art::section_gain, k.lit >= 2 ? art::struck : art::subject, opxy::draw::Paint::stroke);
 }
 
 // The shell: two keyframes mixed by the model's control, x scaled by the head.
@@ -181,7 +181,7 @@ inline void draw_shell(F& frame, const Look& k, u32 key) {
     fit(p, count);
     for (u32 i = 0; i < count && i < 64; ++i) p[i] = Point{dclamp(p[i].x, -63 * U, 63 * U), dclamp(p[i].y, -63 * U, 63 * U)};
     if (frame.paths[1].key != key) view::outline(frame.paths[1], p, count, key);
-    place(frame, 1, art::cx * U, k.y0 + sc(k, art::shell_mid[m] * U), art::section_gain, art::path_line, stroke);
+    place(frame, 1, art::cx * U, k.y0 + sc(k, art::shell_mid[m] * U), art::section_gain, art::path_line, opxy::draw::Paint::stroke);
 }
 
 // The striker: three keyframes along its control, placed with its contact
@@ -250,7 +250,7 @@ inline void draw_striker(F& frame, const Look& k, i32 x, i32 y, i32 tenths, u32 
         key ^= 0x6a09e667u;
     }
     if (frame.paths[3].key != key) view::outline(frame.paths[3], p, art::striker_points, key);
-    place(frame, 3, x - rx, y - ry, G, art::subject, stroke);
+    place(frame, 3, x - rx, y - ry, G, art::subject, opxy::draw::Paint::stroke);
     if (used) turn(frame, 3, r);
     // The yarn wound round a mallet's ball, across its shaft: the ball's centre
     // lies its radius above the contact point, along the turned striker.
@@ -463,7 +463,7 @@ inline void draw_coupling(F& frame, const Look& k, const Head& h, i32 buzz, i32 
     ox += centre;
     fit(p, n);
     if (frame.paths[2].key != key) view::polyline(frame.paths[2], p, n, key);
-    place(frame, 2, ox, oy, art::section_gain, shade, stroke);
+    place(frame, 2, ox, oy, art::section_gain, shade, opxy::draw::Paint::stroke);
 }
 
 // ---- the header's captions
@@ -580,21 +580,21 @@ inline void display_reset(DisplayState& state) {
     state.shown = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::KitScreenInput& input, Frame& frame) {
     using namespace opxy::draw;
     using namespace screen;
     // Hits: the note serial is the selected key's; a track change is never a hit.
-    const bool baseline = !state.initialized || state.track != input.track;
-    const bool hit = !baseline && input.note_serial != state.serial;
-    const i32 step = dclamp(input.elapsed, 0, 1024);
+    const bool baseline = !state.initialized || state.track != input.track().firmwareIndex();
+    const bool hit = !baseline && input.noteSerial() != state.serial;
+    const i32 step = dclamp(input.elapsed(), 0, 1024);
     if (baseline) state.age = 1 << 20;
     else if (hit) state.age = 0;
     else state.age = dclamp(state.age + step, 0, 1 << 20);
     state.initialized = 1;
-    state.track = input.track;
-    state.serial = input.note_serial;
+    state.track = input.track().firmwareIndex();
+    state.serial = input.noteSerial();
     Look k;
-    k.model = input.model < kit::models ? input.model : 0;
+    k.model = input.model() < kit::models ? input.model() : 0;
     // A reset or a new model sets every element at once; otherwise this frame's
     // changes are held to a budget (below).
     const bool steady = state.shown == k.model + 1;
@@ -606,14 +606,14 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     u32 keys_before[Frame::path_count];
     for (u32 p = 0; p < Frame::path_count; ++p) keys_before[p] = frame.paths[p].key;
     for (u32 i = 0; i < 8; ++i) {
-        k.raw[i] = static_cast<u32>(input.slots[i] < 0 ? 0 : input.slots[i]) >> 24;
+        k.raw[i] = static_cast<u32>(input.slots()[i] < 0 ? 0 : input.slots()[i]) >> 24;
         k.c[i] = q15of(k.raw[i]);
     }
     i32 fractions[8];
     for (u32 i = 0; i < 8; ++i) fractions[i] = fraction(k.raw[i]);
     spec(k.model, fractions, k.spec);
     // HUMAN nudges this hit's strike point, as the engine does, from the key's note serial.
-    const Variation v = vary(input.note_serial, input.pad[0]);
+    const Variation v = vary(input.noteSerial(), input.pad(0));
     k.spot = dclamp(q15of(static_cast<u32>(dclamp(static_cast<i32>(k.raw[5]) + v.spot, 0, 127))), 0, 32767);
     // TUNE scales the whole object, 1.0 to 0.8 in section (standing on the floor)
     // and 1.0 to 0.86 from above: a smaller drum is a higher note.
@@ -646,7 +646,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     // voice plays until its own sound ends: the OP-XY applies no amp envelope to it
     // and a note let go changes nothing, so neither does the screen.
     const i32 per_second = static_cast<i32>(exp2i(dclamp(lg(6.9078) - k.spec.decay + 16 * 65536, 0, 26 * 65536)));   // Q16
-    const i32 ring = input.reduced_motion || state.age >= (1 << 20) ? 0 : fall(state.age, 1024, per_second >> 8);   // Q15
+    const i32 ring = input.reducedMotion() || state.age >= (1 << 20) ? 0 : fall(state.age, 1024, per_second >> 8);   // Q15
     // A visible wobble at 9 Hz under that ring, in eighths of a pixel.
     const i32 wobble = static_cast<i32>(static_cast<u32>(state.age) * 3164u / 1000u);   // 9 Hz in tenths of a degree (3240 a second)
     i32 flex = (((ring * (sin10(wobble + 900) << 5)) >> 15) * 8) >> 5;             // up to 8 px, Q10
@@ -665,7 +665,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     // Wires buzz and springs swing while the head rings.
     const i32 buzz = k.lit ? (((state.age >> 5) & 1) ? 1 : -1) * (ring >> 4) * U / 2048 * 2 : 0;
     draw_coupling(frame, k, still, buzz & ~(U / 4 - 1), state.age, (key_base ^ 0x9e3779b9u ^ static_cast<u32>(buzz)) | 1u);
-    // ---- fixed parts: hidden, then every part of this model where the artwork
+    // ---- fixed parts: opxy::draw::Paint::hidden, then every part of this model where the artwork
     // puts it; the controls then move the ones they move.
     const u32 m = k.model;
     for (u32 n = art::fixed_first; n < art::fixed_first + art::fixed_count; ++n) {
@@ -680,7 +680,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     if (k.model == snare && k.c[3] > 26214) tx = mix(tx, -k.a - 2 * U, (k.c[3] - 26214) * 5);   // a rimshot lands on the rim
     const i32 lift_rest = 11 * U;
     i32 lift = lift_rest;
-    if (!input.reduced_motion && state.age < 400) {
+    if (!input.reducedMotion() && state.age < 400) {
         const i32 back = 32767 - decay15(state.age * 1092);   // e^(-t / 60 ms)
         lift = ((lift_rest >> 5) * back >> 10) & ~(U / 2 - 1);
     }
@@ -771,7 +771,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     const i32 my = m == bar ? -art::bar_y * U : 0;
     part(frame, k, art::mark, mx >> 0, my);
     part(frame, k, art::mark_ring, mx, my);
-    if (!input.reduced_motion && state.age < 300) {
+    if (!input.reducedMotion() && state.age < 300) {
         const i32 t = state.age;
         const i32 grow = (U * 2 / 5 + t * 4) & ~(U / 16 - 1);
         part(frame, k, art::ring_near, mx, my, dclamp(grow, U / 4, 2 * U), t < 150 ? art::ring1 : art::dim);
@@ -936,27 +936,27 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         titles[i] = kit::labels[m][i];
         value_text(values[i], k, i);
     }
-    if (input.shift) {
+    if (input.isShiftHeld()) {
         char pan[8], level[8], sends[2][4], human[16], grit_text[16];
         u32 n = 0;
-        n = put_number(pan, 0, input.pan);
+        n = put_number(pan, 0, input.pan());
         pan[n] = 0;
-        n = put_number(level, 0, input.level);
+        n = put_number(level, 0, input.level());
         level[n++] = 'd'; level[n++] = 'B'; level[n] = 0;
         for (u32 s = 0; s < 2; ++s) {
             // SDK 1.15: 0 follows the track's send (TRK), else the key's percent + 1.
-            const i32 percent = input.pad[2 + s] - 1;
+            const i32 percent = input.pad(2 + s) - 1;
             if (percent >= 0) { n = put_number(sends[s], 0, percent > 100 ? 100 : percent); sends[s][n] = 0; }
             else copy(sends[s], sizeof(sends[s]), "TRK");
         }
-        pad_caption(0, input.pad[0], human);
-        pad_caption(1, input.pad[1], grit_text);
+        pad_caption(0, input.pad(0), human);
+        pad_caption(1, input.pad(1), grit_text);
         static const char* const shift_titles[2][4] = {{"MACHINE", "CHOKE", "PAN", "LEVEL"}, {"HUMAN", "GRIT", "FX I", "FX II"}};
         // The model in lower case, as FORM's materials are (the upper-case names
         // don't fit), and BOUNCE short: "bounce" is 67 px of the column's 53.
         static const char* const machines[8] = {"boom", "snare", "tom", "tabla", "bar", "metal", "bnce", "wire"};
         const char* const machine = machines[m];
-        const char* const shift_values[2][4] = {{machine, chokes[input.choices[1] & 3u], pan, level},
+        const char* const shift_values[2][4] = {{machine, chokes[input.choice(1) & 3u], pan, level},
                                                 {human, grit_text, sends[0], sends[1]}};
         // Both rows at once, stacked as the pages: the edited one bright on
         // the bar, the other grey, so Shift swaps all eight names and values.

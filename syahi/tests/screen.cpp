@@ -62,7 +62,7 @@ void outline_rules(const char* what, unsigned path) {
     CHECK(std::fabs(area) > 0.5, "%s: path %u has no area", what, path);
 }
 void draw(const char* what, const opxy::draw::Input& in) {
-    syahi::display(state, in, frame);
+    syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
     CHECK(opxy::draw::valid(frame), "%s: invalid frame", what);
     for (unsigned p = 0; p < 4; ++p) outline_rules(what, p);
 }
@@ -83,22 +83,22 @@ void churn(const char* what, unsigned model, const unsigned* raw, double& averag
     syahi::display_reset(state);
     frame = syahi::Frame();
     opxy::draw::Input in = input_for(model, raw);
-    syahi::display(state, in, frame);
+    syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
     unsigned total = 0, frames = 0;
     peak = 0;
     for (int f = 0; f < 180; ++f) {
         if (f % 18 == 0) { in.note_serial += 1; in.held_notes = 1; }
         if (f % 18 == 6) { in.held_notes = 0; in.note_off_serial += 1; }
         before = frame;
-        syahi::display(state, in, frame);
+        syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
         const unsigned c = changed();
         total += c;
         peak = c > peak ? c : peak;
         ++frames;
     }
-    for (int f = 0; f < 600; ++f) syahi::display(state, in, frame);   // ten seconds to settle
+    for (int f = 0; f < 600; ++f) syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);   // ten seconds to settle
     before = frame;
-    syahi::display(state, in, frame);
+    syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
     rest = changed();
     average = static_cast<double>(total) / frames;
     (void)what;
@@ -177,13 +177,13 @@ int main() {
             syahi::display_reset(state);
             frame = syahi::Frame();
             opxy::draw::Input in = input_for(m, raw);
-            syahi::display(state, in, frame);
+            syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             for (int f = 0; f <= 140; ++f) {
                 const unsigned v = f < 128 ? static_cast<unsigned>(f) : 0;   // up, then straight back to 0
                 in.slots[slot] = v >= 127 ? 0x7fffffff : static_cast<opxy::i32>(v << 24);
                 if (f % 20 == 0) { in.note_serial += 1; in.held_notes = 1; }
                 before = frame;
-                syahi::display(state, in, frame);
+                syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 const unsigned c = changed();
                 turning_peak = c > turning_peak ? c : turning_peak;
                 CHECK(c <= 30, "turning %s %s changes %u nodes in a frame", syahi::kit::model_names[m], syahi::kit::labels[m][slot], c);
@@ -212,7 +212,7 @@ int main() {
                         in.pad[3] = static_cast<opxy::i8>((v + 50) % 102);
                         in.choices[1] = static_cast<opxy::u8>(v % 4);
                     }
-                    syahi::display(state, in, frame);
+                    syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                     for (int t = 0; t < 16; ++t) {
                         const bool title = (t % 8) < 4;
                         // Authored sizes: titles 10 px, the first row's values 20 px, the second's 13 px; the header scales them.
@@ -234,14 +234,14 @@ int main() {
             opxy::draw::Input in = input_for(2, raw);
             in.amp.attack = in.amp.decay = in.amp.sustain = 0;
             in.amp.release = release;
-            syahi::display(state, in, frame);
+            syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             in.note_serial += 1;
             in.held_notes = 1;
             int last = 0;
             for (int f = 0; f < 400; ++f) {
                 if (f == held) { in.held_notes = 0; in.note_off_serial += 1; }
                 const opxy::u32 key = frame.paths[0].key;
-                syahi::display(state, in, frame);
+                syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 if (frame.paths[0].key != key) last = f;
             }
             return last;   // the last frame the head moved
@@ -262,7 +262,7 @@ int main() {
                 opxy::draw::Input in = input_for(3, raw);
                 in.pad[0] = static_cast<opxy::i8>(human);
                 in.note_serial = static_cast<opxy::u32>(hit);
-                syahi::display(state, in, frame);
+                syahi::display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 xs[hit] = frame.nodes[syahi::art::mark].x;
                 const syahi::Variation v = syahi::vary(static_cast<opxy::u32>(hit), human);
                 CHECK(human || v.spot == 0, "HUMAN 0 varies the spot");

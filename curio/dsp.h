@@ -5,8 +5,8 @@
 // microseconds. No floating point, no 64-bit arithmetic and no division in
 // any per-sample path: logarithms and powers of two come from tables, a few
 // times a note.
-#include <opxy/audio.hpp>
-#include <opxy/q31.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
+#include <opxy/math/Q31.hpp>
 #include "tables.h"
 
 namespace curio {

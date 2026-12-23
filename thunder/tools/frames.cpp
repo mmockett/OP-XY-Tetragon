@@ -1,6 +1,6 @@
 // Writes THUNDER's screen as JSON lines, one frame a line, for
 // tools/make_sheet.py: the real display code. Not part of the machine.
-//   c++ -std=c++11 -O2 -I<sdk>/sdk/include -I. tools/frames.cpp -o frames
+//   c++ -std=c++17 -DOPXY_SDK_V2 -I.opxy/generated -O2 -I<sdk>/sdk/include -I. tools/frames.cpp -o frames
 //   ./frames < scenes > frames.jsonl
 // Each scene line: model c0..c7 line shift tune drive pan level fx1 fx2 hit_ms
 // renders the screen at rest (hit_ms < 0) or hit_ms after a note.
@@ -67,16 +67,16 @@ int main() {
         input.amp.attack = input.amp.decay = input.amp.sustain = input.amp.release = envelope_unavailable;
         input.elapsed = 17;   // 60 frames a second
         thunder::display_reset(state);
-        thunder::display(state, input, frame);
+        thunder::display(state, opxy::KitScreenInput{input, false, {}, {}, {}}, frame);
         if (hit >= 0) {
             input.note_serial = 1;
             input.held_notes = 1;
             const int frames = hit * 60 / 1000;
             for (int f = 0; f < frames; ++f) {
-                thunder::display(state, input, frame);
+                thunder::display(state, opxy::KitScreenInput{input, f == 0, {}, {}, {}}, frame);
                 input.note_serial = 1;
             }
-            thunder::display(state, input, frame);
+            thunder::display(state, opxy::KitScreenInput{input, frames == 0, {}, {}, {}}, frame);
         }
         dump(stdout);
     }

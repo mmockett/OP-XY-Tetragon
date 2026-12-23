@@ -1,4 +1,5 @@
 #include "display.h"
+#include <opxy/text/TextBuilder.hpp>
 
 // THUNDER's screen: a theatre thunder sheet hung from its batten in a
 // gallows frame, played the way the selected key's model plays it. The
@@ -12,7 +13,7 @@ using opxy::u32;
 using namespace opxy::draw;
 // the models, as the engine numbers them (models.h)
 struct M { enum : u32 { BOOM, SLAP, POP, FLICK, TOM, CRASH, CLANK, GRIT, HOP, ZAP, BOW, SHAKE }; };
-const u32 models = 12;
+constexpr u32 models = sizeof(params::kModels) / sizeof(params::kModels[0]);
 
 // ---------------------------------------------------------------- arithmetic
 // sin of a phase (65536 a turn), Q14.
@@ -83,7 +84,7 @@ inline i32 angle_of(i32 dx, i32 dy) {
 const i32 link_k = 1331, bead_k = 1178;
 template <class F>
 inline void put(F& f, u32 node, i32 x, i32 y, i32 scale, u32 shade, i32 tenths = 0) {
-    place(f, node, x, y, clampi(scale, 64, 2 * unit), shade, shade ? stroke : keep);
+    place(f, node, x, y, clampi(scale, 64, 2 * unit), shade, shade ? Paint::stroke : Paint::keep);
     if (tenths) turn(f, node, turned(tenths));
 }
 template <class F>
@@ -151,41 +152,13 @@ inline void at(const Sheet& s, i32 u, i32 v, i32& x, i32& y) {
 // ---------------------------------------------------------------- captions
 // A whole number with a unit.
 inline void number(char* out, i32 v, const char* unit) {
-    char t[12];
-    u32 n = 0;
-    if (v < 0) { t[n++] = '-'; v = -v; }
-    if (v > 9999) v = 9999;
-    if (v >= 1000) t[n++] = static_cast<char>('0' + v / 1000);
-    if (v >= 100) t[n++] = static_cast<char>('0' + v / 100 % 10);
-    if (v >= 10) t[n++] = static_cast<char>('0' + v / 10 % 10);
-    t[n++] = static_cast<char>('0' + v % 10);
-    for (u32 i = 0; unit[i] && n < 11; ++i) t[n++] = unit[i];
-    t[n] = 0;
-    copy(out, header_capacity, t);
+    opxy::text::TextBuilder(out, header_capacity).appendInteger(clampi(v, -9999, 9999)).append(unit);
 }
-// tenths as "1.3" with a unit
 inline void tenths(char* out, i32 v, const char* unit) {
-    char t[12];
-    u32 n = 0;
-    if (v >= 100) t[n++] = static_cast<char>('0' + v / 100 % 10);
-    t[n++] = static_cast<char>('0' + v / 10 % 10);
-    t[n++] = '.';
-    t[n++] = static_cast<char>('0' + v % 10);
-    for (u32 i = 0; unit[i] && n < 11; ++i) t[n++] = unit[i];
-    t[n] = 0;
-    copy(out, header_capacity, t);
+    opxy::text::TextBuilder(out, header_capacity).appendDecimal(v, 1).append(unit);
 }
-// hundredths as "0.29" with a unit
 inline void hundredths(char* out, i32 v, const char* unit) {
-    char t[12];
-    u32 n = 0;
-    t[n++] = static_cast<char>('0' + v / 100 % 10);
-    t[n++] = '.';
-    t[n++] = static_cast<char>('0' + v / 10 % 10);
-    t[n++] = static_cast<char>('0' + v % 10);
-    for (u32 i = 0; unit[i] && n < 11; ++i) t[n++] = unit[i];
-    t[n] = 0;
-    copy(out, header_capacity, t);
+    opxy::text::TextBuilder(out, header_capacity).appendDecimal(v, 2).append(unit);
 }
 enum Kind : unsigned char { amount, note, hz, ms, rate, count, cm, ratio, semis, mode };
 struct Caption { Kind kind; i32 la, lb; };   // log2 of the range's ends, Q16 (counts: the ends themselves)
@@ -196,15 +169,7 @@ inline void caption(char* out, const Caption& c, i32 t, i32 tune) {   // t: Q10 
         const i32 l = lmix(c.la, c.lb, t) - L(440.0);
         const i32 st = 69 * 256 + ((l >> 4) * 3072 >> 12) + tune * 256;
         const i32 key = (st + 128) >> 8;
-        static const char* const names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-        const i32 k = key < 0 ? 0 : key;
-        char s[8];
-        u32 n = 0;
-        for (const char* p = names[k % 12]; *p; ++p) s[n++] = *p;
-        const i32 oct = k / 12 - 1;
-        if (oct < 0) { s[n++] = '-'; s[n++] = static_cast<char>('0' - oct); } else s[n++] = static_cast<char>('0' + oct);
-        s[n] = 0;
-        copy(out, header_capacity, s);
+        opxy::text::TextBuilder(out, header_capacity).appendNoteName(key < 0 ? 0u : static_cast<u32>(key));
         return;
     }
     case hz: {
@@ -245,7 +210,7 @@ inline void caption(char* out, const Caption& c, i32 t, i32 tune) {   // t: Q10 
         number(out, st, "st");
         return;
     }
-    default: header_amount(out, header_capacity, t >= 1024 ? 0x7fffffff : t * 2097152 - (t >> 10));   // 1024: 2^31 - 1, unwrapped
+    case amount: return;   // The header uses the original Q31 word for stock amounts.
     }
 }
 const Caption A = {amount, 0, 0};
@@ -272,27 +237,10 @@ const Caption captions[models][8] = {
 // GRAINS: grains a second at the peak, "378"
 inline void grains(char* out, i32 t) { number(out, static_cast<i32>((pow2v(lmix(L(40), L(1200), t)) + 32768u) >> 16), ""); }
 
-// as the Shift row shows them: lower case, so the widest fits its column
-const char* const names[models] = {"boom", "slap", "pop", "flick", "tom", "crash", "clank", "grit", "hop", "zap", "bow", "shake"};
-const char* const labels[models][8] = {
-    {"SIZE", "DAMP", "BEATER", "SPOT", "TENSION", "CAMBER", "GLIDE", "CHAIN"},
-    {"SIZE", "DAMP", "BEATER", "SPOT", "TENSION", "CHAIN", "LINKS", "METAL"},
-    {"SIZE", "DAMP", "POPS", "SPREAD", "SNAP", "METAL", "CHAIN", "SCATTER"},
-    {"SIZE", "DAMP", "NAIL", "SPOT", "TENSION", "CHAIN", "SWING", "SCRAPE"},
-    {"SIZE", "DAMP", "BEATER", "SPOT", "TENSION", "CAMBER", "ROLL", "CHAIN"},
-    {"SIZE", "DAMP", "BEATER", "SPOT", "TENSION", "SWELL", "SWING", "CHAIN"},
-    {"SIZE", "DAMP", "BEATER", "SPOT", "SHAPE", "SHEET", "CHAIN", "BUZZ"},
-    {"SIZE", "DAMP", "BEAD", "GRAINS", "SWELL", "METAL", "CHAIN", "POUR"},
-    {"SIZE", "DAMP", "BALL", "SPOT", "DROP", "LOSS", "TENSION", "CHAIN"},
-    {"SIZE", "DAMP", "SWEEP", "ECHOS", "DEPTH", "METAL", "CHAIN", "CURVE"},
-    {"SIZE", "DAMP", "PRESS", "SPOT", "SPEED", "TENSION", "CHAIN", "BEND"},
-    {"SIZE", "DAMP", "RUMBLE", "RATE", "TENSION", "CHAIN", "CRACK", "SWELL"},
-};
 // The pad controls' captions, as the engine gives them to the stock header.
 inline void tune_text(char* out, i32 v) {
     v = clampi(v, -16, 15);
-    if (v > 0) { char s[1 + opxy::draw::header_capacity] = "+"; number(s + 1, v, ""); copy(out, header_capacity, s); }
-    else number(out, v, "");
+    opxy::text::TextBuilder(out, header_capacity).appendDecimal(v, 0, v > 0);
 }
 inline void drive_text(char* out, i32 v) {
     v = clampi(v, 0, 15);
@@ -347,24 +295,24 @@ inline void display_reset(DisplayState& state) {
     state.age = 1 << 24;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
-    const u32 m = input.model < models ? input.model : 0;
+inline void display(DisplayState& state, const opxy::KitScreenInput& input, Frame& frame) {
+    const u32 m = input.model() < models ? input.model() : 0;
     const Look& look = looks[m];
     i32 t[8], raw[8];
     for (u32 i = 0; i < 8; ++i) {
-        const u32 r = input.slots[i] < 0 ? 0u : static_cast<u32>(input.slots[i]) >> 24;
+        const u32 r = static_cast<u32>(input.normalized(static_cast<params::Id>(i)).toQ31()) >> 24;
         raw[i] = static_cast<i32>(r > 127 ? 127 : r);
         t[i] = (raw[i] * 8257) >> 10;   // Q10, 127 -> 1024
     }
-    const i32 tune = clampi(input.pad[0], -16, 15);
-    const bool still = input.reduced_motion != 0;
+    const i32 tune = clampi(input.pad(0), -16, 15);
+    const bool still = input.reducedMotion();
 
     // --- the hit: the selected key's notes only (the platform's serial is the key's)
-    const i32 step = clampi(input.elapsed, 0, 1024);
-    const bool baseline = !state.initialized || state.track != input.track;
-    const bool fresh = !baseline && input.note_serial != state.serial;
-    state.serial = input.note_serial;
-    state.track = input.track;
+    const i32 step = clampi(input.elapsed(), 0, 1024);
+    const bool baseline = !state.initialized || state.track != input.track().firmwareIndex();
+    const bool fresh = !baseline && input.noteSerial() != state.serial;
+    state.serial = input.noteSerial();
+    state.track = input.track().firmwareIndex();
     state.initialized = 1;
     if (baseline) state.age = 1 << 24;
     else if (fresh) state.age = 0;
@@ -447,8 +395,8 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
             o.key = key + half;
         }
     }
-    place(frame, 0, pcx - qx, cy, 2 * unit, 9, stroke);
-    place(frame, 1, pcx + qx, cy, 2 * unit, 9, stroke);
+    place(frame, 0, pcx - qx, cy, 2 * unit, 9, Paint::stroke);
+    place(frame, 1, pcx + qx, cy, 2 * unit, 9, Paint::stroke);
     Sheet hang = s;
     hang.shake = 0;
 
@@ -830,34 +778,36 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     // over its pad controls and sends (TUNE, DRIVE, FX I, FX II)
     const char* titles[8];
     char values[8][header_capacity];
-    for (u32 i = 0; i < 8; ++i) {
-        titles[i] = labels[m][i];
-        if (m == M::GRIT && i == 3) grains(values[i], t[i]);
-        else caption(values[i], captions[m][i], t[i], tune);
-    }
-    if (input.shift) {
+    if (input.isShiftHeld()) {
+        static const char* const shift_titles[8] = {"MACHINE", "CHOKE", "PAN", "LEVEL", "TUNE", "DRIVE", "FX I", "FX II"};
         static const char* const chokes[4] = {"none", "1", "2", "3"};
-        char pan[8], level[8], sends[2][8], tune_[8], drive_[8];
-        number(pan, input.pan, "");
-        number(level, input.level, "dB");
+        for (u32 i = 0; i < 8; ++i) titles[i] = shift_titles[i];
+        // Lowercase keeps the model name within its Shift column.
+        copy(values[0], header_capacity, model_name(m));
+        for (char* p = values[0]; *p; ++p)
+            if (*p >= 'A' && *p <= 'Z') *p += 'a' - 'A';
+        copy(values[1], header_capacity, chokes[input.choice(1) & 3u]);
+        number(values[2], input.pan(), "");
+        number(values[3], input.level(), "dB");
+        tune_text(values[4], input.pad(0));
+        drive_text(values[5], input.pad(1));
         for (u32 k = 0; k < 2; ++k) {
-            // SDK 1.15: 0 follows the track's send (TRK), else the key's percent + 1.
-            const i32 percent = input.pad[2 + k] - 1;
-            if (percent >= 0) number(sends[k], percent > 100 ? 100 : percent, "");
-            else copy(sends[k], sizeof(sends[k]), "TRK");
+            // Zero follows the track. Other positions hold the percentage plus one.
+            const i32 percent = input.pad(2 + k) - 1;
+            if (percent >= 0) number(values[6 + k], percent > 100 ? 100 : percent, "");
+            else copy(values[6 + k], header_capacity, "TRK");
         }
-        tune_text(tune_, input.pad[0]);
-        drive_text(drive_, input.pad[1]);
-        static const char* const shift_titles[2][4] = {{"MACHINE", "CHOKE", "PAN", "LEVEL"}, {"TUNE", "DRIVE", "FX I", "FX II"}};
-        const char* const shift_values[2][4] = {{names[m], chokes[input.choices[1] & 3u], pan, level}, {tune_, drive_, sends[0], sends[1]}};
-        // Both rows at once, stacked as the pages: the edited one bright on
-        // the bar, the other grey, so Shift swaps all eight names and values.
-        for (u32 line = 0; line < 2; ++line)
-            for (u32 c = 0; c < 4; ++c) {
-                titles[4 * line + c] = shift_titles[line][c];
-                copy(values[4 * line + c], header_capacity, shift_values[line][c]);
-            }
+    } else {
+        for (u32 i = 0; i < 8; ++i) {
+            titles[i] = parameter_name(m, i);
+            if (captions[m][i].kind == amount)
+                opxy::parameters::caption(params::kTable[i], input.normalized(static_cast<params::Id>(i)).toQ31(),
+                                          values[i], header_capacity);
+            else if (m == M::GRIT && i == 3) grains(values[i], t[i]);
+            else caption(values[i], captions[m][i], t[i], tune);
+        }
     }
+    // Both rows have model-specific titles. Shift replaces both rows.
     page_header(state.header, input, frame, titles, values, art::header_node);
 }
 }

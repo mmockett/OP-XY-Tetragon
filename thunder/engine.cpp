@@ -9,9 +9,6 @@ void drum_defaults(u32 key, opxy::u8* model, opxy::u8* controls) {
     *model = kit::key_model[k];
     for (u32 c = 0; c < 8; ++c) controls[c] = kit::key_values[k][c];
 }
-const char* model_name(u32 model) { return kit::model[model < kit::models ? model : 0].name; }
-const char* parameter_name(u32 model, u32 slot) { return slot < 8 ? kit::model[model < kit::models ? model : 0].labels[slot] : ""; }
-u32 parameter_count(u32) { return 8; }
 
 inline void initialize(Voice& voice, Shared&, u32 owner) {
     voice.owner = owner;
@@ -221,7 +218,8 @@ inline void begin(Voice& voice, Shared& shared, opxy::Parameters parameters) {
     voice.drive = drive;
     voice.seed = (++shared.notes) * 2654435761u + owner * 40503u;
     i32 c[8];
-    for (u32 i = 0; i < 8; ++i) c[i] = unit7(parameters[i]);
+    const params::Values controls{parameters};
+    for (u32 i = 0; i < 8; ++i) c[i] = unit7(controls.normalized(static_cast<params::Id>(i)).toQ31());
     setup_model(voice, model, c, tune * 5461);
     voice.lim = one;
     // The level (levels.h, tools/calibrate.py): the model's gain brings its

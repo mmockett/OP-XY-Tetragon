@@ -19,7 +19,7 @@ const unsigned most = 44100 * 3;   // three seconds at most a check
 float buffer[2][44100 * 3];
 
 void fail(const char* what, unsigned m, int a, int b) {
-    std::printf("FAIL %s (model %s, %d, %d)\n", what, m < 12 ? thunder::kit::model[m].name : "?", a, b);
+    std::printf("FAIL %s (model %s, %d, %d)\n", what, m < 12 ? thunder::params::kModels[m].name : "?", a, b);
     ++failures;
 }
 
@@ -138,6 +138,8 @@ int main() {
     for (unsigned key = 53; key < 77; ++key) {
         opxy::u8 model, raw[8];
         thunder::drum_defaults(key, &model, raw);
+        if (model != thunder::kit::key_model[key - 53] || std::memcmp(raw, thunder::kit::key_values[key - 53], 8))
+            fail("a key lost its model or defaults", model, static_cast<int>(key), 0);
         if (model >= thunder::kit::models) fail("a key without a model", model, static_cast<int>(key), 0);
         for (int i = 0; i < 8; ++i) if (raw[i] > 127) fail("a key's control out of range", model, static_cast<int>(key), i);
         // Its sound: loud enough, under the ceiling, and it ends.
@@ -160,7 +162,7 @@ int main() {
         for (unsigned s = 0; s < 8; ++s) {
             for (int k = 0; k < 5; ++k) {
                 int c[8];
-                for (int i = 0; i < 8; ++i) c[i] = thunder::kit::model[m].defaults[i];
+                for (int i = 0; i < 8; ++i) c[i] = thunder::params::kModels[m].defaults[i];
                 c[s] = steps[k];
                 double peak;
                 bool ended;
@@ -173,8 +175,8 @@ int main() {
                 const double d = apart(f[k], f[k + 1]);
                 // a quarter of the travel moves the sound at least 1.2 dB on average
                 if (d < 1.2) {
-                    std::printf("weak: %s %s from %d to %d moves %.2f dB\n", thunder::kit::model[m].name,
-                                thunder::kit::model[m].labels[s], steps[k], steps[k + 1], d);
+                    std::printf("weak: %s %s from %d to %d moves %.2f dB\n", thunder::params::kModels[m].name,
+                                thunder::params::kModels[m].labels[s], steps[k], steps[k + 1], d);
                     ++weak;
                 }
             }

@@ -97,7 +97,7 @@ int main() {
                 raw[c] = static_cast<opxy::u8>(v);
                 opxy::draw::Input in = input_for(m, raw);
                 display_reset(state);
-                display(state, in, frame);
+                display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 std::snprintf(what, sizeof(what), "%s control %d at %d", kit::model[m].name, c + 1, v);
                 if (!outlines_ok(frame, what)) break;
                 if (v && changed(frame, last)) ++moves;
@@ -107,7 +107,7 @@ int main() {
                     curio::Frame rest = frame;
                     in.note_serial = 1;
                     for (int f = 0; f < 36; ++f) {
-                        display(state, in, frame);
+                        display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                         std::snprintf(what, sizeof(what), "%s control %d at %d, %d ms into a hit", kit::model[m].name, c + 1, v, f * 17);
                         if (!outlines_ok(frame, what)) break;
                     }
@@ -123,17 +123,17 @@ int main() {
             for (int c = 0; c < 8; ++c) raw[c] = setting ? 127 : kit::model[m].defaults[c];
             opxy::draw::Input in = input_for(m, raw);
             display_reset(state);
-            display(state, in, frame);
+            display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             last = frame;
             for (int f = 0; f < 10; ++f) {
-                display(state, in, frame);
+                display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 if (changed(frame, last)) { std::printf("FAIL %s changes at rest\n", kit::model[m].name); ++failures; break; }
             }
             in.note_serial = 1;
             int sum = 0, n = 0, peak = 0;
             for (int f = 0; f < 600; ++f) {
                 in.held_notes = f < 6 ? 1 : 0;
-                display(state, in, frame);
+                display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 const int k = changed(frame, last);
                 last = frame;
                 if (state.age < 0) break;
@@ -142,7 +142,7 @@ int main() {
                 peak = k > peak ? k : peak;
             }
             // After the hit: still again.
-            display(state, in, frame);
+            display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             if (changed(frame, last)) { std::printf("FAIL %s keeps moving after a hit\n", kit::model[m].name); ++failures; }
             const double avg = n ? static_cast<double>(sum) / n : 0;
             churn_sum += sum;
@@ -184,12 +184,12 @@ int main() {
             if (e == 1) { in.amp.attack = 0; in.amp.decay = 20 << 24; in.amp.sustain = 0; in.amp.release = 0x7f000000; }
             if (e == 2) { in.amp.attack = 0; in.amp.decay = 0x7fffffff; in.amp.sustain = 0x7fffffff; in.amp.release = 0; }
             display_reset(state);
-            display(state, in, frame);
+            display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
             in.note_serial = 1;
             int n = 0;
             for (int f = 0; f < 600; ++f) {
                 in.held_notes = e == 3 ? 1 : f < 6 ? 1 : 0;
-                display(state, in, frame);
+                display(state, opxy::KitScreenInput{in, false, {}, {}, {}}, frame);
                 if (state.age < 0) break;
                 ++n;
             }
